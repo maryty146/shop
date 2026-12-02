@@ -1,159 +1,136 @@
-const API = 'http://localhost:3000/api';
-let products = [];
-const cart = [];
-
-const catalog = document.getElementById('catalog');
-const cartCount = document.getElementById('cart-count');
-const cartSum = document.getElementById('cart-sum');
-
-function renderProducts() {
-  catalog.innerHTML = products.map(p => `
-    <div class="card">
-      <div class="category">${p.category}</div>
-      <h3>${p.title}</h3>
-      <div class="price">${Number(p.price).toLocaleString('ru-RU')} ₽</div>
-      <div class="stock">В наличии: ${p.stock} шт.</div>
-      <button data-id="${p.id}" ${p.stock === 0 ? 'disabled' : ''}>В корзину</button>
-    </div>
-  `).join('');
+/* --- Базовые настройки страницы --- */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f7f6; /* Светло-серый фон, чтобы белые плашки выделялись */
+    margin: 0;
+    padding: 0;
+    color: #333;
 }
 
-function renderCart() {
-  cartCount.textContent = cart.length;
-  cartSum.textContent = cart
-    .reduce((sum, p) => sum + Number(p.price), 0)
-    .toLocaleString('ru-RU');
+/* Ограничиваем ширину контента и центрируем */
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
 }
 
-function groupCart() {
-  const counts = {};
-  cart.forEach(p => { counts[p.id] = (counts[p.id] || 0) + 1; });
-  return Object.entries(counts).map(([id, quantity]) => ({ id: Number(id), quantity }));
+/* --- ШАПКА САЙТА --- */
+header, .header {
+    background-color: #0056b3; /* Глубокий синий цвет */
+    color: white;
+    padding: 15px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1); /* Легкая тень */
 }
 
-catalog.addEventListener('click', e => {
-  if (e.target.tagName !== 'BUTTON') return;
-  const product = products.find(p => p.id === Number(e.target.dataset.id));
-  const inCart = cart.filter(p => p.id === product.id).length;
-  if (inCart >= product.stock) {
-    alert('Больше нет в наличии');
-    return;
-  }
-  cart.push(product);
-  renderCart();
-});
-
-async function loadProducts() {
-  try {
-    const response = await fetch(API + '/products');
-    if (!response.ok) throw new Error('Ошибка сервера: ' + response.status);
-    products = await response.json();
-    renderProducts();
-  } catch (err) {
-    catalog.innerHTML = '<p>Не удалось загрузить товары. Запущен ли сервер?</p>';
-    console.error(err);
-  }
+header h1 {
+    margin: 0;
+    font-size: 24px;
 }
 
-async function checkout() {
-  const token = localStorage.getItem('token');
-  if (!token) return alert('Сначала войдите или зарегистрируйтесь');
-  if (cart.length === 0) return alert('Корзина пуста');
-  try {
-    const response = await fetch(API + '/orders', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-      },
-      body: JSON.stringify({ items: groupCart() })
-    });
-    const data = await response.json();
-    if (response.status === 401) {
-      logout();
-      throw new Error('Сессия истекла, войдите снова');
-    }
-    if (!response.ok) throw new Error(data.error || 'Ошибка оформления заказа');
-    alert('Заказ №' + data.orderId + ' оформлен. Сумма: ' + Number(data.total).toLocaleString('ru-RU') + ' ₽');
-    cart.length = 0;
-    renderCart();
-    await loadProducts();
-  } catch (err) {
-    alert(err.message);
-  }
+/* Ссылки и кнопки в шапке */
+header a, header span {
+    color: white;
+    text-decoration: none;
+    margin-left: 15px;
+    font-weight: bold;
 }
 
-// ---------- Вход и регистрация ----------
-function saveAuth(token, user) {
-  localStorage.setItem('token', token);
-  localStorage.setItem('user', JSON.stringify(user));
-  updateAuthUI();
+header a:hover {
+    text-decoration: underline;
 }
 
-function logout() {
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
-  updateAuthUI();
+/* --- ПАНЕЛЬ ПОИСКА И ФИЛЬТРОВ --- */
+.filters, .search-bar {
+    margin: 20px 0;
+    display: flex;
+    gap: 10px;
 }
 
-function updateAuthUI() {
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
-  document.getElementById('auth-guest').hidden = !!user;
-  document.getElementById('auth-user').hidden = !user;
-  if (user) document.getElementById('user-email').textContent = user.email;
+input[type="text"], select {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    outline: none;
 }
 
-async function sendAuth(path) {
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-  const response = await fetch(API + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Ошибка');
-  return data;
+input[type="text"]:focus, select:focus {
+    border-color: #0056b3; /* Подсветка синим при клике */
 }
 
-async function login() {
-  try {
-    const data = await sendAuth('/login');
-    saveAuth(data.token, data.user);
-  } catch (err) {
-    alert(err.message);
-  }
+/* --- ПЛАШКИ ТОВАРОВ --- */
+.product-item, .product-card, .product {
+    background-color: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05); /* Легкая тень */
+    border-left: 5px solid #0056b3; /* Синяя полоса слева (акцент) */
+    transition: transform 0.2s; /* Плавная анимация при наведении */
 }
 
-async function register() {
-  try {
-    await sendAuth('/register');
-    await login();
-  } catch (err) {
-    alert(err.message);
-  }
+.product-item:hover {
+    transform: translateY(-2px); /* Плашка чуть поднимается при наведении */
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
-document.getElementById('checkout').addEventListener('click', checkout);
-document.getElementById('login-btn').addEventListener('click', login);
-document.getElementById('register-btn').addEventListener('click', register);
-document.getElementById('logout-btn').addEventListener('click', logout);
-
-updateAuthUI();
-loadProducts();
-.filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-.filters input, .filters select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
-.filters input { flex: 1; min-width: 200px; }
-
-.pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 24px 0; }
-
-.pager button {
-  background: #1e293b;
-  color: #fff;
-  border: 0;
-  border-radius: 6px;
-  padding: 8px 16px;
-  cursor: pointer;
+.product-item h3 {
+    margin-top: 0;
+    color: #0056b3;
 }
 
-.pager button:disabled { background: #94a3b8; cursor: not-allowed; }
+/* --- СИНИЕ КНОПКИ --- */
+button {
+    background-color: #0056b3;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s;
+}
+
+button:hover {
+    background-color: #003d82; /* Темнеет при наведении */
+}
+/* Делаем контейнер сеткой */
+.catalog {
+    display: grid;
+    /* Товары будут выстраиваться в ряд, автоматически подстраиваясь под ширину экрана */
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px; /* Расстояние между карточками */
+    margin-top: 20px;
+}
+
+/* Делаем красивые плашки для самих товаров (они создаются через JS) */
+.catalog > div {
+    background-color: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    border-left: 5px solid #0056b3; /* Синяя полоса слева */
+    
+    /* Выравниваем содержимое внутри карточки */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Делаем так, чтобы кнопка "В корзину" была красивой (на случай, если прошлые стили не применились) */
+.catalog button {
+    background-color: #0056b3;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 10px;
+    width: 100%; /* Кнопка на всю ширину карточки */
+}
+
+.catalog button:hover {
+    background-color: #003d82;
+}
