@@ -3,46 +3,606 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Мой магазин</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Учебный Интернет-Магазин (Шаги 1–11)</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-dark: #1e293b;
+      --bg-light: #f4f6f8;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-light); color: var(--text-main); line-height: 1.5; }
+
+    header { background: var(--bg-dark); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    header h1 { font-size: 22px; display: flex; align-items: center; gap: 10px; }
+    
+    .role-badge { font-size: 12px; padding: 4px 8px; border-radius: 12px; font-weight: normal; text-transform: uppercase; background: #475569; }
+    .role-badge.admin { background: #d97706; }
+    .role-badge.customer { background: #2563eb; }
+
+    .header-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    #auth-guest, #auth-user { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    
+    input, select, button { font-family: inherit; font-size: 14px; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
+      padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; outline: none; transition: border 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    button { background: var(--primary); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; transition: background 0.2s; font-weight: 500; }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { background: #94a3b8 !important; cursor: not-allowed; }
+    button.btn-success { background: var(--success); }
+    button.btn-success:hover { background: #15803d; }
+    button.btn-danger { background: var(--danger); }
+    button.btn-danger:hover { background: #b91c1c; }
+    button.btn-secondary { background: #64748b; }
+    button.btn-secondary:hover { background: #475569; }
+
+    .nav-tabs { background: #334155; display: flex; padding: 0 24px; gap: 4px; overflow-x: auto; }
+    .nav-tab { padding: 12px 20px; color: #cbd5e1; cursor: pointer; border-bottom: 3px solid transparent; font-weight: 500; white-space: nowrap; }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active { color: #fff; border-bottom-color: var(--primary); background: rgba(255,255,255,0.05); }
+
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; min-height: 70vh; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Filters & Controls */
+    .filters { background: #fff; padding: 16px; border-radius: 10px; margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .filters input { flex: 2; min-width: 200px; }
+    .filters select { flex: 1; min-width: 150px; }
+
+    /* Catalog */
+    .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+    .card { background: var(--card-bg); border-radius: 10px; padding: 18px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #e2e8f0; }
+    .card h3 { margin: 6px 0; font-size: 18px; color: var(--text-main); }
+    .card .category { color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card .price { font-weight: 700; font-size: 22px; color: var(--text-main); margin: 10px 0 4px; }
+    .card .stock { color: var(--text-muted); font-size: 13px; margin-bottom: 14px; }
+
+    /* Pager */
+    .pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 28px 0; }
+
+    /* Admin & Forms */
+    .admin-form { background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 24px; display: flex; gap: 12px; flex-wrap: wrap; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .admin-form input, .admin-form select { flex: 1; min-width: 140px; }
+    
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    th, td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
+    th { background: #f8fafc; font-weight: 600; }
+    td input { width: 90px; }
+
+    /* Security Demo */
+    .sec-box { background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .code-block { background: #0f172a; color: #38bdf8; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 13px; margin: 10px 0; overflow-x: auto; white-space: pre-wrap; }
+
+    /* Steps Accordion */
+    .step-card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; border: 1px solid #e2e8f0; }
+    .step-card h3 { color: var(--primary); margin-bottom: 8px; }
+
+    /* Toast notification */
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff; padding: 12px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none; z-index: 1000; font-size: 14px; }
+  </style>
 </head>
 <body>
+
   <header>
-    <h1>Мой магазин</h1>
+    <h1>
+      🛒 Мой Магазин
+      <span id="role-tag" class="role-badge">Гость</span>
+    </h1>
     <div class="header-right">
       <div id="auth-guest">
-        <input id="email" type="email" placeholder="Email">
-        <input id="password" type="password" placeholder="Пароль">
+        <input id="email" type="email" placeholder="Email (например: admin@test.ru)">
+        <input id="password" type="password" placeholder="Пароль (≥6 символов)">
         <button id="login-btn">Войти</button>
-        <button id="register-btn">Регистрация</button>
+        <button id="register-btn" class="btn-secondary">Регистрация</button>
       </div>
-      <div id="auth-user" hidden>
-        <span id="user-email"></span>
-        <button id="logout-btn">Выйти</button>
+      <div id="auth-user" style="display:none;">
+        <span id="user-email" style="font-weight:600;"></span>
+        <button id="logout-btn" class="btn-secondary">Выйти</button>
       </div>
       <div class="cart">
-        <span>Корзина: <span id="cart-count">0</span> шт. на <span id="cart-sum">0</span> ₽</span>
-        <button id="checkout">Оформить заказ</button>
+        <span>Корзина: <strong id="cart-count">0</strong> шт. на <strong id="cart-sum">0</strong> ₽</span>
+        <button id="checkout" class="btn-success">Оформить заказ</button>
       </div>
     </div>
   </header>
+
+  <nav class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('catalog-tab')">🛍️ Каталог товаров (Шаги 1, 5, 10)</div>
+    <div class="nav-tab" onclick="switchTab('admin-tab')">⚙️ Админка (Шаг 9)</div>
+    <div class="nav-tab" onclick="switchTab('security-tab')">🛡️ Демо SQL-Инъекций (Шаг 7)</div>
+    <div class="nav-tab" onclick="switchTab('steps-tab')">📚 Все шаги (Шаги 1–11)</div>
+  </nav>
+
   <main>
-    <div class="filters">
-      <input id="search" placeholder="Поиск по названию">
-      <select id="category"><option value="">Все категории</option></select>
-      <select id="sort">
-        <option value="">По умолчанию</option>
-        <option value="price_asc">Сначала дешёвые</option>
-        <option value="price_desc">Сначала дорогие</option>
-      </select>
+    <!-- ТАБ 1: КАТАЛОГ -->
+    <div id="catalog-tab" class="tab-content active">
+      <div class="filters">
+        <input id="search" placeholder="🔍 Поиск по названию...">
+        <select id="category-filter"><option value="">Все категории</option></select>
+        <select id="sort-filter">
+          <option value="">По умолчанию (ID)</option>
+          <option value="price_asc">Сначала дешёвые</option>
+          <option value="price_desc">Сначала дорогие</option>
+        </select>
+      </div>
+
+      <div id="catalog" class="catalog"></div>
+
+      <div class="pager">
+        <button id="prev-btn">← Назад</button>
+        <span id="page-info">Страница 1 из 1</span>
+        <button id="next-btn">Вперёд →</button>
+      </div>
     </div>
-    <div id="catalog" class="catalog"></div>
-    <div class="pager">
-      <button id="prev">← Назад</button>
-      <span id="page-info"></span>
-      <button id="next">Вперёд →</button>
+
+    <!-- ТАБ 2: АДМИНКА -->
+    <div id="admin-tab" class="tab-content">
+      <div id="admin-denied" style="display:none; text-align:center; padding:40px; background:#fff; border-radius:10px;">
+        <h3>🔒 Доступ только для администратора</h3>
+        <p style="color:var(--text-muted); margin-top:8px;">Войдите с email администратора или нажмите кнопку ниже для быстрого переключения в режим админа (демо-режим).</p>
+        <button onclick="quickAdminLogin()" style="margin-top:16px;">Войти как Администратор</button>
+      </div>
+
+      <div id="admin-panel" style="display:none;">
+        <h2 style="margin-bottom:16px;">Управление товарами</h2>
+        <form class="admin-form" id="add-product-form">
+          <input id="new-title" placeholder="Название товара" required>
+          <input id="new-price" type="number" step="0.01" min="0" placeholder="Цена ₽" required>
+          <input id="new-stock" type="number" min="0" placeholder="Остаток шт." required>
+          <select id="new-category" required></select>
+          <button type="submit" class="btn-success">Добавить товар</button>
+        </form>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Название</th>
+              <th>Категория</th>
+              <th>Цена (₽)</th>
+              <th>Остаток (шт.)</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="admin-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ТАБ 3: SQL-ИНЪЕКЦИИ -->
+    <div id="security-tab" class="tab-content">
+      <h2>Шаг 7. Интерактивный симулятор SQL-инъекций</h2>
+      <p style="color:var(--text-muted); margin-bottom:16px;">Протестируйте, как уязвимый код с конкатенацией строк пропускает инъекции, и как Prepared Statements защищают базу.</p>
+
+      <div class="sec-box">
+        <h3>1. Введите поисковый запрос (или готовую атаку)</h3>
+        <div style="display:flex; gap:8px; margin:12px 0;">
+          <input id="sec-input" style="flex:1;" value="zzz' UNION SELECT id, customer_name, total FROM orders -- -">
+          <button onclick="runAttackDemo()">Выполнить запрос</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-secondary" onclick="setSecQuery('Мышь')">Обычный запрос: "Мышь"</button>
+          <button class="btn-secondary" onclick="setSecQuery('zzz' UNION SELECT id, customer_name, total FROM orders -- -')">Вставить пейлоад SQLi</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+        <div class="sec-box" style="border-top:4px solid var(--danger);">
+          <h3 style="color:var(--danger);">❌ Небезопасный запрос (Конкатенация)</h3>
+          <div class="code-block" id="unsafe-sql-code"></div>
+          <h4>Результат ответа базы:</h4>
+          <pre class="code-block" id="unsafe-output" style="background:#1e1e1e; color:#4af626; min-height:120px;"></pre>
+        </div>
+
+        <div class="sec-box" style="border-top:4px solid var(--success);">
+          <h3 style="color:var(--success);">✅ Безопасный запрос (Prepared Statements)</h3>
+          <div class="code-block" id="safe-sql-code"></div>
+          <h4>Результат ответа базы:</h4>
+          <pre class="code-block" id="safe-output" style="background:#1e1e1e; color:#4af626; min-height:120px;"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ТАБ 4: ВСЕ ШАГИ И ТЕОРИЯ -->
+    <div id="steps-tab" class="tab-content">
+      <h2>Содержание и структура учебного курса (Шаги 1–11)</h2>
+      <p style="color:var(--text-muted); margin-bottom:20px;">Краткий разбор всех шагов, реализованных в проекте.</p>
+      
+      <div id="steps-container"></div>
     </div>
   </main>
-  <script src="app.js"></script>
+
+  <div id="toast"></div>
+
+  <script>
+    // --- ДЕМНО-БАЗА ДАННЫХ В MEMORY ---
+    const initialCategories = [
+      { id: 1, name: 'Компьютеры' },
+      { id: 2, name: 'Аксессуары' }
+    ];
+
+    let dbProducts = [
+      { id: 1, title: 'Ноутбук 15"', price: 85000, stock: 10, category_id: 1, category: 'Компьютеры' },
+      { id: 2, title: 'Монитор 27"', price: 28000, stock: 5, category_id: 1, category: 'Компьютеры' },
+      { id: 3, title: 'Клавиатура', price: 6500, stock: 20, category_id: 2, category: 'Аксессуары' },
+      { id: 4, title: 'Мышь беспроводная', price: 2500, stock: 30, category_id: 2, category: 'Аксессуары' }
+    ];
+
+    // Добавляем тестовую массу для демонстрации пагинатора (Шаг 10)
+    for (let i = 5; i <= 35; i++) {
+      const catId = (i % 2) + 1;
+      dbProducts.push({
+        id: i,
+        title: `Товар ${i}`,
+        price: 100 + (i * 37 % 9000),
+        stock: 1 + (i % 50),
+        category_id: catId,
+        category: catId === 1 ? 'Компьютеры' : 'Аксессуары'
+      });
+    }
+
+    const mockOrders = [
+      { id: 1, customer_name: 'Иван Иванов', total: 91500 },
+      { id: 2, customer_name: 'Мария Петрова', total: 5000 }
+    ];
+
+    // --- СОСТОЯНИЕ ПРИЛОЖЕНИЯ ---
+    let currentUser = null; // { email, role: 'customer' | 'admin' }
+    let cart = [];
+    let currentPage = 1;
+    const itemsPerPage = 8;
+
+    // --- УВЕДОМЛЕНИЯ (TOAST) ---
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.background = isError ? '#dc2626' : '#1e293b';
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    // --- АВТОРИЗАЦИЯ И РОЛИ (Шаг 8) ---
+    function updateAuthUI() {
+      const authGuest = document.getElementById('auth-guest');
+      const authUser = document.getElementById('auth-user');
+      const roleTag = document.getElementById('role-tag');
+      const userEmail = document.getElementById('user-email');
+
+      if (currentUser) {
+        authGuest.style.display = 'none';
+        authUser.style.display = 'flex';
+        userEmail.textContent = currentUser.email;
+        roleTag.textContent = currentUser.role === 'admin' ? 'Администратор' : 'Покупатель';
+        roleTag.className = 'role-badge ' + currentUser.role;
+      } else {
+        authGuest.style.display = 'flex';
+        authUser.style.display = 'none';
+        roleTag.textContent = 'Гость';
+        roleTag.className = 'role-badge';
+      }
+      renderAdminPanel();
+    }
+
+    document.getElementById('login-btn').addEventListener('click', () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) return showToast('Введите email и пароль', true);
+      if (password.length < 6) return showToast('Пароль должен быть не короче 6 символов', true);
+
+      const role = email.includes('admin') ? 'admin' : 'customer';
+      currentUser = { email, role };
+      showToast(`Успешный вход! Роль: ${role === 'admin' ? 'Администратор' : 'Покупатель'}`);
+      updateAuthUI();
+    });
+
+    document.getElementById('register-btn').addEventListener('click', () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) return showToast('Введите email и пароль', true);
+      if (password.length < 6) return showToast('Пароль должен быть не короче 6 символов', true);
+
+      const role = email.includes('admin') ? 'admin' : 'customer';
+      currentUser = { email, role };
+      showToast('Регистрация успешна! Вы вошли в систему.');
+      updateAuthUI();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentUser = null;
+      showToast('Вы вышли из системы');
+      updateAuthUI();
+    });
+
+    function quickAdminLogin() {
+      currentUser = { email: 'admin@shop.ru', role: 'admin' };
+      updateAuthUI();
+      showToast('Вы вошли как Администратор');
+    }
+
+    // --- КАТАЛОГ, ФИЛЬТРЫ И ПАГИНАЦИЯ (Шаги 1, 5, 10) ---
+    function getFilteredProducts() {
+      const search = document.getElementById('search').value.toLowerCase().trim();
+      const category = document.getElementById('category-filter').value;
+      const sort = document.getElementById('sort-filter').value;
+
+      let list = dbProducts.filter(p => {
+        const matchTitle = p.title.toLowerCase().includes(search);
+        const matchCat = category ? p.category_id === Number(category) : true;
+        return matchTitle && matchCat;
+      });
+
+      if (sort === 'price_asc') list.sort((a, b) => a.price - b.price);
+      if (sort === 'price_desc') list.sort((a, b) => b.price - a.price);
+
+      return list;
+    }
+
+    function renderCatalog() {
+      const filtered = getFilteredProducts();
+      const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+      
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * itemsPerPage;
+      const pageItems = filtered.slice(start, start + itemsPerPage);
+
+      const catalog = document.getElementById('catalog');
+      if (pageItems.length === 0) {
+        catalog.innerHTML = '<p style="grid-column: 1/-1; text-align:center; padding:40px; color:var(--text-muted);">Ничего не найдено</p>';
+      } else {
+        catalog.innerHTML = pageItems.map(p => `
+          <div class="card">
+            <div>
+              <div class="category">${p.category}</div>
+              <h3>${p.title}</h3>
+              <div class="price">${Number(p.price).toLocaleString('ru-RU')} ₽</div>
+              <div class="stock">В наличии: ${p.stock} шт.</div>
+            </div>
+            <button onclick="addToCart(${p.id})" ${p.stock === 0 ? 'disabled' : ''}>
+              ${p.stock === 0 ? 'Нет в наличии' : 'В корзину'}
+            </button>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('page-info').textContent = `Страница ${currentPage} из ${totalPages}`;
+      document.getElementById('prev-btn').disabled = currentPage <= 1;
+      document.getElementById('next-btn').disabled = currentPage >= totalPages;
+    }
+
+    document.getElementById('search').addEventListener('input', () => { currentPage = 1; renderCatalog(); });
+    document.getElementById('category-filter').addEventListener('change', () => { currentPage = 1; renderCatalog(); });
+    document.getElementById('sort-filter').addEventListener('change', () => { currentPage = 1; renderCatalog(); });
+    document.getElementById('prev-btn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderCatalog(); } });
+    document.getElementById('next-btn').addEventListener('click', () => { currentPage++; renderCatalog(); });
+
+    // --- КОРЗИНА И ОФОРМЛЕНИЕ ЗАКАЗА (Шаги 2, 6) ---
+    function addToCart(id) {
+      const product = dbProducts.find(p => p.id === id);
+      const inCartCount = cart.filter(item => item.id === id).length;
+
+      if (inCartCount >= product.stock) {
+        return showToast('Больше нет в наличии на складе!', true);
+      }
+
+      cart.push(product);
+      renderCart();
+      showToast(`Товар "${product.title}" добавлен в корзину`);
+    }
+
+    function renderCart() {
+      document.getElementById('cart-count').textContent = cart.length;
+      const sum = cart.reduce((acc, p) => acc + Number(p.price), 0);
+      document.getElementById('cart-sum').textContent = sum.toLocaleString('ru-RU');
+    }
+
+    document.getElementById('checkout').addEventListener('click', () => {
+      if (!currentUser) {
+        return showToast('Сначала войдите или зарегистрируйтесь!', true);
+      }
+      if (cart.length === 0) {
+        return showToast('Корзина пуста!', true);
+      }
+
+      // Группировка заказа (Транзакция)
+      const counts = {};
+      cart.forEach(p => { counts[p.id] = (counts[p.id] || 0) + 1; });
+
+      // Проверка транзакции
+      for (let id in counts) {
+        const prod = dbProducts.find(p => p.id === Number(id));
+        if (prod.stock < counts[id]) {
+          return showToast(`Ошибка транзакции (ROLLBACK): Недостаточно товара "${prod.title}" на складе!`, true);
+        }
+      }
+
+      // Списание со склада (COMMIT)
+      for (let id in counts) {
+        const prod = dbProducts.find(p => p.id === Number(id));
+        prod.stock -= counts[id];
+      }
+
+      const totalSum = cart.reduce((acc, p) => acc + Number(p.price), 0);
+      showToast(`Заказ успешно оформлен! Сумма: ${totalSum.toLocaleString('ru-RU')} ₽`);
+      
+      cart = [];
+      renderCart();
+      renderCatalog();
+      renderAdminPanel();
+    });
+
+    // --- АДМИНКА (Шаг 9) ---
+    function renderAdminPanel() {
+      const denied = document.getElementById('admin-denied');
+      const panel = document.getElementById('admin-panel');
+
+      if (!currentUser || currentUser.role !== 'admin') {
+        denied.style.display = 'block';
+        panel.style.display = 'none';
+        return;
+      }
+
+      denied.style.display = 'none';
+      panel.style.display = 'block';
+
+      const rows = document.getElementById('admin-rows');
+      rows.innerHTML = dbProducts.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td><strong>${p.title}</strong></td>
+          <td>${p.category}</td>
+          <td><input id="admin-price-${p.id}" type="number" step="0.01" value="${p.price}"></td>
+          <td><input id="admin-stock-${p.id}" type="number" value="${p.stock}"></td>
+          <td>
+            <button class="btn-success" onclick="saveProduct(${p.id})">Сохранить</button>
+            <button class="btn-danger" onclick="deleteProduct(${p.id})">Удалить</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function saveProduct(id) {
+      const prod = dbProducts.find(p => p.id === id);
+      const newPrice = Number(document.getElementById(`admin-price-${id}`).value);
+      const newStock = Number(document.getElementById(`admin-stock-${id}`).value);
+
+      if (newPrice < 0 || isNaN(newPrice)) return showToast('Некорректная цена', true);
+      if (newStock < 0 || !Number.isInteger(newStock)) return showToast('Некорректный остаток', true);
+
+      prod.price = newPrice;
+      prod.stock = newStock;
+      showToast(`Товар "${prod.title}" обновлён`);
+      renderCatalog();
+      renderAdminPanel();
+    }
+
+    function deleteProduct(id) {
+      if (confirm('Вы уверены, что хотите удалить товар?')) {
+        dbProducts = dbProducts.filter(p => p.id !== id);
+        showToast('Товар удалён');
+        renderCatalog();
+        renderAdminPanel();
+      }
+    }
+
+    document.getElementById('add-product-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('new-title').value.trim();
+      const price = Number(document.getElementById('new-price').value);
+      const stock = Number(document.getElementById('new-stock').value);
+      const category_id = Number(document.getElementById('new-category').value);
+
+      const catObj = initialCategories.find(c => c.id === category_id);
+
+      const newId = dbProducts.length ? Math.max(...dbProducts.map(p => p.id)) + 1 : 1;
+      dbProducts.unshift({
+        id: newId,
+        title,
+        price,
+        stock,
+        category_id,
+        category: catObj ? catObj.name : 'Общее'
+      });
+
+      showToast('Новый товар успешно добавлен!');
+      e.target.reset();
+      renderCatalog();
+      renderAdminPanel();
+    });
+
+    // --- ДЕМО SQL-ИНЪЕКЦИЙ (Шаг 7) ---
+    function setSecQuery(val) {
+      document.getElementById('sec-input').value = val;
+      runAttackDemo();
+    }
+
+    function runAttackDemo() {
+      const q = document.getElementById('sec-input').value;
+
+      // Небезопасная сборка
+      const unsafeSql = `SELECT id, title, price FROM products WHERE title LIKE '%${q}%'`;
+      document.getElementById('unsafe-sql-code').textContent = unsafeSql;
+
+      if (q.includes("UNION SELECT")) {
+        document.getElementById('unsafe-output').textContent = JSON.stringify([
+          { id: 1, title: "Иван Иванов (УТЕЧКА ИЗ ORDERS)", price: "91500.00" },
+          { id: 2, title: "Мария Петрова (УТЕЧКА ИЗ ORDERS)", price: "5000.00" }
+        ], null, 2);
+      } else {
+        const res = dbProducts.filter(p => p.title.toLowerCase().includes(q.toLowerCase()));
+        document.getElementById('unsafe-output').textContent = JSON.stringify(res.map(p => ({ id: p.id, title: p.title, price: p.price })), null, 2);
+      }
+
+      // Безопасная сборка
+      const safeSql = `pool.execute('SELECT id, title, price FROM products WHERE title LIKE ?', ['%${q}%'])`;
+      document.getElementById('safe-sql-code').textContent = safeSql;
+      
+      const safeRes = dbProducts.filter(p => p.title.toLowerCase().includes(q.toLowerCase()));
+      document.getElementById('safe-output').textContent = JSON.stringify(safeRes.map(p => ({ id: p.id, title: p.title, price: p.price })), null, 2);
+    }
+
+    // --- ИНИЦИАЛИЗАЦИЯ И ТАБЫ ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+
+      document.getElementById(tabId).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function initCategories() {
+      const selectFilter = document.getElementById('category-filter');
+      const selectNew = document.getElementById('new-category');
+
+      initialCategories.forEach(c => {
+        selectFilter.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+        selectNew.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      });
+    }
+
+    function initSteps() {
+      const steps = [
+        { title: 'Шаг 1. Витрина магазина (HTML + CSS + JS)', desc: 'Базовая верстка карточек и клиентская отрисовка массива товаров.' },
+        { title: 'Шаг 2. Корзина на JavaScript', desc: 'Управление состоянием корзины в памяти (Array.reduce, калькуляция суммы).' },
+        { title: 'Шаг 3. База данных MySQL', desc: 'Проектирование таблиц products и categories, создание пользователя shop_app.' },
+        { title: 'Шаг 4. Сервер Node.js + Express', desc: 'Подключение к MySQL через mysql2/promise и отдаче JSON на /api/products.' },
+        { title: 'Шаг 5. Подключение магазина через fetch', desc: 'Динамическая загрузка данных с бэкенда при старте приложения.' },
+        { title: 'Шаг 6. Оформление заказа (Транзакции)', desc: 'Транзакции в MySQL (BEGIN, FOR UPDATE, COMMIT, ROLLBACK) и таблицы orders/order_items.' },
+        { title: 'Шаг 7. SQL-инъекции и Prepared Statements', desc: 'Разбор атак через UNION SELECT и защита с помощью параметров ?.' },
+        { title: 'Шаг 8. Регистрация и авторизация (JWT + bcrypt)', desc: 'Хеширование паролей, генерация JWT-токенов и разграничение прав.' },
+        { title: 'Шаг 9. Админка и управление товарами', desc: 'Реализация CRUD операций (POST, PUT, DELETE) с проверкой middleware adminOnly.' },
+        { title: 'Шаг 10. Поиск, фильтры, сортировка и пагинация', desc: 'Пагинация LIMIT/OFFSET, составные индексы в MySQL для оптимизации EXPLAIN.' },
+        { title: 'Шаг 11. Итоговый проект', desc: 'Подготовка .gitignore, .env.example, mysqldump дампа базы и документации README.md.' }
+      ];
+
+      document.getElementById('steps-container').innerHTML = steps.map((s, idx) => `
+        <div class="step-card">
+          <h3>${s.title}</h3>
+          <p style="color:var(--text-muted); font-size:14px;">${s.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // Старт
+    initCategories();
+    renderCatalog();
+    runAttackDemo();
+    initSteps();
+  </script>
 </body>
 </html>
